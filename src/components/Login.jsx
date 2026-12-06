@@ -30,7 +30,6 @@ export default function Login({ onDone }) {
   const [u, setU] = useState("");
   const [p, setP] = useState("");
   const [p2, setP2] = useState("");
-  const [code, setCode] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const signup = mode === "signup";
@@ -48,11 +47,10 @@ export default function Login({ onDone }) {
     if (!u.trim() || !p) return setErr("Enter username and password.");
     if (signup) {
       if (p !== p2) return setErr("Passwords do not match.");
-      if (!code.trim()) return setErr("Enter the cafe access code.");
     }
     setBusy(true);
     try {
-      if (signup) await api.register(u.trim(), p, code.trim());
+      if (signup) await api.register(u.trim(), p);
       else await api.login(u.trim(), p);
       onDone();
     } catch (ex) {
@@ -86,8 +84,6 @@ export default function Login({ onDone }) {
               autoComplete="new-password"
               label="Confirm password"
             />
-            <label style={{ marginTop: 10 }}>Cafe access code</label>
-            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Ask the owner" autoComplete="off" />
             <div className="hint">Username: 3-30 letters, numbers, dot, dash or underscore. Password: at least 8 characters.</div>
           </>
         )}

@@ -35,11 +35,11 @@ export const api = {
     if (!res.ok) throw new Error("Wrong username or password.");
     setToken(data.token);
   },
-  async register(username, password, code) {
+  async register(username, password) {
     const res = await fetch(`${BASE}/api/auth/register/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password, code }),
+      body: JSON.stringify({ username, password }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || "Could not create the account.");

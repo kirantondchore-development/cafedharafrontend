@@ -1,92 +1,55 @@
-import { useCallback, useEffect, useState } from "react";
-import { AuthError, api, getToken, setToken } from "./api.js";
-import Login from "./components/Login.jsx";
-import Dashboard from "./components/Dashboard.jsx";
-import Inventory from "./components/Inventory.jsx";
-import Report from "./components/Report.jsx";
+const BASE = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
+const TOKEN_KEY = "cafe_token";
 
-const TABS = [
-  ["dash", "Dashboard"],
-  ["inv", "Inventory"],
-  ["rep", "Monthly report"],
-];
+export const getToken = () => localStorage.getItem(TOKEN_KEY);
+export const setToken = (t) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY));
 
-export default function App() {
-  const [authed, setAuthed] = useState(!!getToken());
-  const [tab, setTab] = useState("dash");
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+export class AuthError extends Error {}
 
-  const reload = useCallback(async () => {
-    try {
-      setItems(await api.list());
-      setError("");
-    } catch (e) {
-      if (e instanceof AuthError) setAuthed(false);
-      else
-        setError(
-          "Cannot reach the server. On the free plan it may be waking up – wait a minute and retry.",
-        );
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!authed) return;
-    setLoading(true);
-    reload().finally(() => setLoading(false));
-  }, [authed, reload]);
-
-  if (!authed) return <Login onDone={() => setAuthed(true)} />;
-
-  return (
-    <main>
-      <div className="head">
-        <div>
-          <h1>☕ Cafe Dhara</h1>
-          <div className="sub">
-            🟢 Full · 🟡 In use · 🔴 Out of stock / refill
-          </div>
-        </div>
-        <button
-          className="ghost"
-          onClick={() => {
-            setToken(null);
-            setAuthed(false);
-          }}
-        >
-          Log out
-        </button>
-      </div>
-
-      <div className="tabs">
-        {TABS.map(([k, label]) => (
-          <button
-            key={k}
-            className={tab === k ? "on" : ""}
-            onClick={() => setTab(k)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {error && (
-        <div className="card neg">
-          {error} <button onClick={reload}>Retry</button>
-        </div>
-      )}
-      {loading ? (
-        <div className="card">
-          Loading… (the free server can take up to a minute to wake up)
-        </div>
-      ) : (
-        <>
-          {tab === "dash" && <Dashboard items={items} />}
-          {tab === "inv" && <Inventory items={items} reload={reload} />}
-          {tab === "rep" && <Report />}
-        </>
-      )}
-    </main>
-  );
+async function req(path, { method = "GET", body } = {}) {
+  const headers = { "Content-Type": "application/json" };
+  const t = getToken();
+  if (t) headers.Authorization = `Token ${t}`;
+  const res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 401) {
+    setToken(null);
+    throw new AuthError("Please log in again.");
+  }
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = data.detail || Object.values(data).flat().join(" ") || `Error ${res.status}`;
+    throw new Error(msg);
+  }
+  return data;
 }
+
+export const api = {
+  async login(username, password) {
+    const res = await fetch(`${BASE}/api/auth/login/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error("Wrong username or password.");
+    setToken(data.token);
+  },
+  async register(username, password, code) {
+    const res = await fetch(`${BASE}/api/auth/register/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password, code }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || "Could not create the account.");
+    setToken(data.token);
+  },
+  list: () => req("/api/items/"),
+  create: (item) => req("/api/items/", { method: "POST", body: item }),
+  remove: (id) => req(`/api/items/${id}/`, { method: "DELETE" }),
+  use: (id, quantity) => req(`/api/items/${id}/use/`, { method: "POST", body: { quantity } }),
+  count: (id, actual) => req(`/api/items/${id}/count/`, { method: "POST", body: { actual } }),
+  refill: (id) => req(`/api/items/${id}/refill/`, { method: "POST" }),
+  report: (month) => req(`/api/report/${month ? `?month=${month}` : ""}`),
+};

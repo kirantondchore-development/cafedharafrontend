@@ -5,6 +5,7 @@ import Dashboard from "./components/Dashboard.jsx";
 import Inventory from "./components/Inventory.jsx";
 import Report from "./components/Report.jsx";
 
+
 const TABS = [
   ["dash", "Dashboard"],
   ["inv", "Inventory"],

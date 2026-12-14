@@ -47,6 +47,7 @@ export const api = {
   },
   list: () => req("/api/items/"),
   create: (item) => req("/api/items/", { method: "POST", body: item }),
+  update: (id, body) => req(`/api/items/${id}/`, { method: "PATCH", body }),
   remove: (id) => req(`/api/items/${id}/`, { method: "DELETE" }),
   use: (id, quantity) => req(`/api/items/${id}/use/`, { method: "POST", body: { quantity } }),
   count: (id, actual) => req(`/api/items/${id}/count/`, { method: "POST", body: { actual } }),

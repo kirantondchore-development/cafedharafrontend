@@ -25,3 +25,9 @@ export const sortByStatus = (list) =>
   [...list].sort(
     (a, b) => ORDER[a.status] - ORDER[b.status] || a.current / a.full_stock - b.current / b.full_stock
   );
+
+// ---- pack helpers: quantities are stored in the base unit (kg, L, pcs); price is per pack ----
+export const hasPack = (i) => Number(i.pack_size) !== 1;
+export const costOf = (i, q) => (q / (i.pack_size || 1)) * i.price;
+export const fmt = (i, q) =>
+  hasPack(i) ? `${num(q)} ${i.unit} (${num(q / i.pack_size)} packs)` : `${num(q)} ${i.unit}`;

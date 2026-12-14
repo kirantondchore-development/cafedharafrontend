@@ -66,8 +66,8 @@ export default function Report() {
                 {rows.map((r, i) => (
                   <tr key={r.id}>
                     <td>{i + 1}</td><td>{r.name}</td><td>{CATS[r.category]}</td>
-                    <td className="n">{num(r.quantity)} {r.unit}</td>
-                    <td className="n">{inr(r.price)}</td>
+                    <td className="n">{num(r.quantity)} {r.unit}{r.pack_size !== 1 ? ` (${num(r.quantity / r.pack_size)} packs)` : ""}</td>
+                    <td className="n">{inr(r.price)}/{r.pack_size !== 1 ? "pack" : r.unit}</td>
                     <td className="n"><b>{inr(r.cost)}</b></td>
                     <td><div className="hb" style={{ width: ((rank === "c" ? r.cost : r.quantity) / mx) * 100 + "%" }} /></td>
                   </tr>

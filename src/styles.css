@@ -59,3 +59,10 @@ pre{white-space:pre-wrap;font-family:inherit;margin:6px 0 0;font-size:14px}
 .hint{font-size:12px;color:var(--mu);margin-top:8px}
 .switch{text-align:center;font-size:14px;margin-top:14px;color:var(--mu)}
 .switch a{color:var(--ac);font-weight:600}
+
+.add2{display:grid;grid-template-columns:2fr 1.4fr repeat(5,1fr);gap:8px;align-items:end}
+.add2 .full{grid-column:1/-1}.add2 .btns{display:flex;gap:8px}
+.grid small{display:block;color:var(--mu);font-size:11px;font-weight:400}
+.act select{width:auto;padding:9px 6px}
+.card .hint b{color:var(--tx)}
+@media(max-width:700px){.add2{grid-template-columns:1fr 1fr}.add2>:first-child{grid-column:1/3}}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { Bars, Pie } from "./Charts.jsx";
-import { CATS, ST, count, inr, num, sortByStatus } from "../utils.js";
+import { CATS, ST, costOf, count, fmt, inr, num, sortByStatus } from "../utils.js";
 
 export default function Dashboard({ items }) {
   const [rep, setRep] = useState(null);
@@ -14,8 +14,8 @@ export default function Dashboard({ items }) {
   const pc = (n) => (total ? Math.round((n / total) * 100) : 0);
   let value = 0, refillCost = 0;
   items.forEach((i) => {
-    value += i.current * i.price;
-    if (i.status === "red") refillCost += Math.max(0, i.full_stock - i.current) * i.price;
+    value += costOf(i, i.current);
+    if (i.status === "red") refillCost += costOf(i, Math.max(0, i.full_stock - i.current));
   });
   const top = rep?.rows?.[0]?.name || "–";
   const needRefill = items.filter((i) => i.status === "red");
@@ -58,7 +58,7 @@ export default function Dashboard({ items }) {
       {Object.keys(CATS).map((k) => {
         const list = sortByStatus(items.filter((i) => i.category === k));
         const cc = count(list);
-        const v = list.reduce((s, i) => s + i.current * i.price, 0);
+        const v = list.reduce((s, i) => s + costOf(i, i.current), 0);
         return (
           <div className="card" key={k}>
             <h2>{CATS[k]}</h2>
@@ -84,11 +84,11 @@ export default function Dashboard({ items }) {
                           <td>{n + 1}</td>
                           <td><b>{i.name}</b></td>
                           <td><span className="st" style={{ color: ST[i.status].color }}>{i.current <= 0 ? "OUT OF STOCK" : ST[i.status].label}</span></td>
-                          <td className="n">{num(i.current)} {i.unit}</td>
-                          <td className="n">{num(i.full_stock)} {i.unit}</td>
+                          <td className="n">{fmt(i, i.current)}</td>
+                          <td className="n">{fmt(i, i.full_stock)}</td>
                           <td className="n">{Math.round((i.current / i.full_stock) * 100)}%</td>
-                          <td className="n">{full ? "–" : `${rq} ${i.unit}`}</td>
-                          <td className="n">{full ? "–" : inr(rq * i.price)}</td>
+                          <td className="n">{full ? "–" : fmt(i, rq)}</td>
+                          <td className="n">{full ? "–" : inr(costOf(i, rq))}</td>
                         </tr>
                       );
                     })}
@@ -107,7 +107,7 @@ export default function Dashboard({ items }) {
             {needRefill
               .map((i) => {
                 const q = num(i.full_stock - i.current);
-                return `• ${i.name} (${CATS[i.category].split(" ")[0]}) – order ${q} ${i.unit} ≈ ${inr(q * i.price)}`;
+                return `• ${i.name} (${CATS[i.category].split(" ")[0]}) – order ${fmt(i, q)} ≈ ${inr(costOf(i, q))}`;
               })
               .join("\n")}
           </pre>

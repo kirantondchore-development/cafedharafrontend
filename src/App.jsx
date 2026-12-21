@@ -31,6 +31,8 @@ export default function App() {
     }
   }, []);
 
+  const patchItem = useCallback((it) => setItems((l) => l.map((x) => (x.id === it.id ? it : x))), []);
+
   useEffect(() => {
     if (!authed) return;
     setLoading(true);
@@ -83,7 +85,7 @@ export default function App() {
       ) : (
         <>
           {tab === "dash" && <Dashboard items={items} />}
-          {tab === "inv" && <Inventory items={items} reload={reload} />}
+          {tab === "inv" && <Inventory items={items} reload={reload} patchItem={patchItem} />}
           {tab === "rep" && <Report />}
         </>
       )}

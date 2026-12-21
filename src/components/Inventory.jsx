@@ -4,7 +4,7 @@ import { CATS, ST, fmt, hasPack, inr, num } from "../utils.js";
 
 const r2 = (x) => Math.round(x * 100) / 100;
 const n3 = (x) => Math.round(x * 1000) / 1000;
-const blank = { name: "", category: "frozen", unit: "", pack_size: "1", packs: "", refill_packs: "", price: "" };
+const blank = { name: "", category: "frozen", unit: "", pack_size: "1", step: "0.5", packs: "", refill_packs: "", price: "" };
 
 // stored quantities are in the base unit (kg, L, pcs); the form works in packs
 function toForm(i) {
@@ -14,6 +14,7 @@ function toForm(i) {
     category: i.category,
     unit: i.unit,
     pack_size: String(n3(ps)),
+    step: String(n3(Number(i.step) || 0.5)),
     packs: String(n3(i.full_stock / ps)),
     refill_packs: String(n3(i.refill_level / ps)),
     price: String(i.price),
@@ -24,14 +25,17 @@ function toPayload(f) {
   const ps = parseFloat(f.pack_size);
   const packs = parseFloat(f.packs);
   const rp = parseFloat(f.refill_packs);
+  const step = parseFloat(f.step);
   if (!f.name.trim()) throw new Error("Enter the material name.");
   if (!(ps > 0)) throw new Error("Pack size must be greater than 0 (use 1 if not sold in packs).");
   if (!(packs > 0)) throw new Error("Enter how many packs make full stock.");
+  if (!(step > 0)) throw new Error("Step for the + / - buttons must be greater than 0.");
   return {
     name: f.name.trim(),
     category: f.category,
     unit: f.unit.trim() || "pcs",
     pack_size: ps,
+    step,
     full_stock: r2(packs * ps),
     refill_level: r2((isNaN(rp) ? packs * 0.2 : rp) * ps),
     price: parseFloat(f.price) || 0,
@@ -68,6 +72,7 @@ function ItemForm({ initial, submitLabel, onSubmit, onCancel }) {
       <div><label>Pack size ({unit} per pack)</label><input type="number" min="0" step="any" value={f.pack_size} onChange={set("pack_size")} /></div>
       <div><label>Packs at full stock</label><input type="number" min="0" step="any" value={f.packs} onChange={set("packs")} /></div>
       <div><label>Refill at (packs)</label><input type="number" min="0" step="any" value={f.refill_packs} onChange={set("refill_packs")} /></div>
+      <div><label>+ / − step ({unit})</label><input type="number" min="0" step="any" value={f.step} onChange={set("step")} /></div>
       <div><label>Price per pack ₹</label><input type="number" min="0" step="any" value={f.price} onChange={set("price")} /></div>
       {ps > 0 && packs > 0 && (
         <div className="hint full">
@@ -82,7 +87,7 @@ function ItemForm({ initial, submitLabel, onSubmit, onCancel }) {
   );
 }
 
-function ItemCard({ item: i, run }) {
+function ItemCard({ item: i, run, patchItem }) {
   const [use, setUse] = useState("");
   const [act, setAct] = useState("");
   const [mode, setMode] = useState("unit"); // "unit" | "pack"
@@ -92,6 +97,15 @@ function ItemCard({ item: i, run }) {
   const pct = Math.min(100, Math.max(0, (i.current / i.full_stock) * 100));
   const diff = i.actual === null ? null : num(i.actual - i.system_remaining);
   const packed = hasPack(i);
+  const step = Number(i.step) || 0.5;
+
+  async function nudge(sign) {
+    try {
+      patchItem(await api.adjust(i.id, sign * step));
+    } catch (e) {
+      alert(e.message);
+    }
+  }
 
   if (editing)
     return (
@@ -125,6 +139,11 @@ function ItemCard({ item: i, run }) {
         <span className="badge">{i.current <= 0 ? "OUT OF STOCK" : ST[i.status].label}</span>
       </div>
       <div className="bar"><i style={{ width: pct + "%" }} /></div>
+      <div className="stepper">
+        <button className="step minus" onClick={() => nudge(-1)}>− {num(step)}</button>
+        <div className="qty"><b>{fmt(i, i.current)}</b></div>
+        <button className="step plus" onClick={() => nudge(1)}>+ {num(step)}</button>
+      </div>
       <div className="grid">
         <div>
           <span>Full stock</span>
@@ -132,7 +151,7 @@ function ItemCard({ item: i, run }) {
           {packed && <small>{num(i.full_stock / ps)} packs × {num(ps)} {i.unit}</small>}
         </div>
         <div><span>Price</span><b>{inr(i.price)}/{packed ? "pack" : i.unit}</b></div>
-        <div><span>Used</span><b>{num(i.used)} {i.unit}</b></div>
+        <div><span>Used</span><b>{num(Math.max(0, i.used))} {i.unit}</b></div>
         <div><span>System remaining</span><b>{fmt(i, i.system_remaining)}</b></div>
         <div>
           <span>Actual (diff)</span>
@@ -158,7 +177,7 @@ function ItemCard({ item: i, run }) {
   );
 }
 
-export default function Inventory({ items, reload }) {
+export default function Inventory({ items, reload, patchItem }) {
   const [cat, setCat] = useState("all");
   const [formKey, setFormKey] = useState(0);
 
@@ -193,7 +212,7 @@ export default function Inventory({ items, reload }) {
         ))}
       </div>
 
-      {shown.length ? shown.map((i) => <ItemCard key={i.id} item={i} run={run} />) : <div className="empty">No items here.</div>}
+      {shown.length ? shown.map((i) => <ItemCard key={i.id} item={i} run={run} patchItem={patchItem} />) : <div className="empty">No items here.</div>}
     </>
   );
 }

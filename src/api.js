@@ -50,6 +50,7 @@ export const api = {
   update: (id, body) => req(`/api/items/${id}/`, { method: "PATCH", body }),
   remove: (id) => req(`/api/items/${id}/`, { method: "DELETE" }),
   use: (id, quantity) => req(`/api/items/${id}/use/`, { method: "POST", body: { quantity } }),
+  adjust: (id, delta) => req(`/api/items/${id}/adjust/`, { method: "POST", body: { delta } }),
   count: (id, actual) => req(`/api/items/${id}/count/`, { method: "POST", body: { actual } }),
   refill: (id) => req(`/api/items/${id}/refill/`, { method: "POST" }),
   report: (month) => req(`/api/report/${month ? `?month=${month}` : ""}`),
